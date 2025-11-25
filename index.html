@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Барменский блокнот</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0e1117">
+
+  <!-- Для iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Коктейли">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    :root {
+      --bg: #0e1117;
+      --bg-soft: #161b22;
+      --accent: #ffb347;
+      --accent-soft: rgba(255, 179, 71, 0.15);
+      --text: #f5f5f5;
+      --muted: #9ca3af;
+      --border: #262b33;
+      --radius: 14px;
+      --shadow: 0 14px 35px rgba(0,0,0,0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background: radial-gradient(circle at top left, #1f2933 0, #020617 55%);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 12px 12px calc(env(safe-area-inset-bottom, 0) + 10px);
+      gap: 10px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background-color: rgba(15,23,42,0.88);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: relative;
+      z-index: 2;
+    }
+
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    header .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-soft);
+      color: var(--accent);
+      background-color: rgba(15,23,42,0.7);
+      white-space: nowrap;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background-color: rgba(15,23,42,0.85);
+      border-radius: var(--radius);
+      padding: 10px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(31,41,55,0.8);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .screen-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .screen-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .item {
+      padding: 10px 11px;
+      border-radius: 12px;
+      background-color: rgba(15,23,42,0.9);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .item-title {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chevron {
+      font-size: 16px;
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+
+    .tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .back-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      border: none;
+      background: rgba(15,23,42,0.9);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .back-btn span.chevron {
+      font-size: 14px;
+      transform: rotate(180deg);
+      margin-left: 0;
+    }
+
+    .body-block {
+      font-size: 13px;
+      line-height: 1.4;
+      background-color: rgba(15,23,42,0.8);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px dashed var(--border);
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .body-block-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div>
+        <h1>Барменский блокнот</h1>
+        <div class="subtitle">Список коктейлей → рецепт → раскладка</div>
+      </div>
+      <div class="pill">офлайн</div>
+    </header>
+
+    <!-- Экран 1: список коктейлей -->
+    <section id="screen-cocktails" class="screen active">
+      <div class="screen-title">Коктейли</div>
+      <div class="screen-subtitle">Выбери один из семи закреплённых рецептов</div>
+      <div id="cocktail-list" class="list"></div>
+    </section>
+
+    <!-- Экран 2: рецепт коктейля -->
+    <section id="screen-recipe" class="screen">
+      <div class="back-row">
+        <button class="back-btn" onclick="goBackToCocktails()">
+          <span class="chevron">›</span> Назад
+        </button>
+      </div>
+      <div class="screen-title" id="recipe-title"></div>
+      <div class="screen-subtitle" id="recipe-subtitle"></div>
+      <div id="recipe-list" class="list"></div>
+    </section>
+
+    <!-- Экран 3: раскладка конкретного шага -->
+    <section id="screen-step" class="screen">
+      <div class="back-row">
+        <button class="back-btn" onclick="goBackToRecipe()">
+          <span class="chevron">›</span> Назад
+        </button>
+      </div>
+      <div class="screen-title" id="step-title"></div>
+      <div class="screen-subtitle" id="step-subtitle"></div>
+      <div class="list">
+        <div class="body-block">
+          <div class="body-block-title" id="step-block-title"></div>
+          <div id="step-body"></div>
+        </div>
+        <div class="body-block" id="step-extra-block" style="display:none;">
+          <div class="body-block-title">Комментарий бармена</div>
+          <div id="step-extra"></div>
+        </div>
+        <div class="note">
+          Чтобы изменить данные — редактируй массив <code>cocktailData</code> внизу этого файла.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==== ДАННЫЕ: 7 коктейлей ====
+    const cocktailData = [
+      {
+        name: "Негрони",
+        style: "классика · рокстеди",
+        tags: ["аперитив", "биттер"],
+        recipeNote: "Базовый рецепт, дальше можешь прописать свои твики.",
+        steps: [
+          {
+            title: "Алкогольная база",
+            subtitle: "Состав и пропорции",
+            blockTitle: "Доли и крепость",
+            body: "• Джин — 30 мл\n• Кампари — 30 мл\n• Сладкий красный вермут — 30 мл\n\nСтандартный 3×30, крепость ~24–25% в готовом напитке со льдом.",
+            extra: "Можно отдельно расписать вариации: на бурбоне (Boulevardier), роме, мескале."
+          },
+          {
+            title: "Техника приготовления",
+            subtitle: "Стир, лёд, подача",
+            blockTitle: "Метод",
+            body: "• Миксинг-гласс, лёд по край\n• Стир 20–25 секунд\n• Перелить через стрейнер в охлаждённый рокстеди с крупным кубом льда\n• Гарниш: апельсиновая цедра.",
+            extra: "Для скорости — всё держать в одной зоне и заранее подготовить лёд и цедру."
+          },
+          {
+            title: "Заготовки",
+            subtitle: "Что держать под рукой",
+            blockTitle: "Мизанплас",
+            body: "• Охлаждённые джин, кампари и вермут\n• Крупные ледяные кубы\n• Апельсины, нож/пилер для цедры.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Маргарита",
+        style: "сауэр на текиле",
+        tags: ["текила", "цитрус"],
+        recipeNote: "",
+        steps: [
+          {
+            title: "Ингредиенты",
+            subtitle: "Базовый рецепт",
+            blockTitle: "Пропорции",
+            body: "• Текила — 40 мл\n• Ликёр трипл-сек — 20 мл\n• Лаймовый сок — 30 мл\n• Сахарный сироп — 5–10 мл по вкусу\n\nШейк, двойной стрейн в охлаждённый коктейльный бокал.",
+            extra: "Отдельно можно расписать рим: соль, соль+чили и т.д."
+          },
+          {
+            title: "Рим бокала",
+            subtitle: "Соль/специи",
+            blockTitle: "Оформление края",
+            body: "• Смочить край бокала лаймом\n• Обмакнуть в соль или соляную смесь\n• Дать чуть подсохнуть перед заливкой коктейля.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Олд Фэшн",
+        style: "спирит-форвард",
+        tags: ["бурбон", "биттер"],
+        recipeNote: "",
+        steps: [
+          {
+            title: "База",
+            subtitle: "Виски, сахар, биттер",
+            blockTitle: "Пропорции",
+            body: "• Бурбон или ржаной виски — 50–60 мл\n• Сахарный сироп — 5–10 мл или кусочек сахара\n• Ангостура — 2–3 дэш\n\nСтир со льдом, подача на крупном кубе.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Апероль Шприц",
+        style: "легкий игристый",
+        tags: ["аперитив", "просекко"],
+        recipeNote: "",
+        steps: [
+          {
+            title: "Сборка в бокале",
+            subtitle: "Без шейка",
+            blockTitle: "Пропорции",
+            body: "• Просекко — ~90 мл\n• Апероль — ~60 мл\n• Содовая — ~30 мл\n• Лёд до верха, долька апельсина.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Мохито",
+        style: "лонг-дринк",
+        tags: ["ром", "мята", "лайм"],
+        recipeNote: "",
+        steps: [
+          {
+            title: "Ингредиенты",
+            subtitle: "Классика",
+            blockTitle: "Пропорции",
+            body: "• Белый ром — 50 мл\n• Лайм — 4–6 долек\n• Сахар — 2 ч.л. или сироп 20–30 мл\n• Мята — 8–10 листьев\n• Содовая до верха\n• Дроблёный лёд.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Дайкири",
+        style: "сауэр",
+        tags: ["ром", "кисло-сладкий"],
+        recipeNote: "",
+        steps: [
+          {
+            title: "База",
+            subtitle: "Минимум ингредиентов",
+            blockTitle: "Пропорции",
+            body: "• Белый ром — 60 мл\n• Лаймовый сок — 30 мл\n• Сахарный сироп — 20 мл\n\nШейк со льдом, двойной стрейн.",
+            extra: ""
+          }
+        ]
+      },
+      {
+        name: "Авторский коктейль",
+        style: "заполни сам",
+        tags: ["личный рецепт"],
+        recipeNote: "Здесь можешь хранить конкурсный/фирменный.",
+        steps: [
+          {
+            title: "Ингредиенты",
+            subtitle: "Список и граммовки",
+            blockTitle: "База",
+            body: "Впиши здесь свой полный рецепт с граммовками.",
+            extra: ""
+          },
+          {
+            title: "Техника",
+            subtitle: "Метод и подача",
+            blockTitle: "Последовательность действий",
+            body: "Шейк/стир, лёд, температура бокала, гарниш.",
+            extra: ""
+          }
+        ]
+      }
+    ];
+
+    // ==== ЛОГИКА ЭКРАНОВ ====
+    let currentCocktailIndex = null;
+    let currentStepIndex = null;
+
+    const screenCocktails = document.getElementById("screen-cocktails");
+    const screenRecipe = document.getElementById("screen-recipe");
+    const screenStep = document.getElementById("screen-step");
+
+    const cocktailListEl = document.getElementById("cocktail-list");
+    const recipeTitleEl = document.getElementById("recipe-title");
+    const recipeSubtitleEl = document.getElementById("recipe-subtitle");
+    const recipeListEl = document.getElementById("recipe-list");
+
+    const stepTitleEl = document.getElementById("step-title");
+    const stepSubtitleEl = document.getElementById("step-subtitle");
+    const stepBlockTitleEl = document.getElementById("step-block-title");
+    const stepBodyEl = document.getElementById("step-body");
+    const stepExtraBlockEl = document.getElementById("step-extra-block");
+    const stepExtraEl = document.getElementById("step-extra");
+
+    function setActiveScreen(screen) {
+      [screenCocktails, screenRecipe, screenStep].forEach(s => s.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    function renderCocktailList() {
+      cocktailListEl.innerHTML = "";
+      cocktailData.forEach((cocktail, index) => {
+        const item = document.createElement("div");
+        item.className = "item";
+        item.onclick = () => openRecipe(index);
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = cocktail.name;
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = cocktail.style || "";
+
+        main.appendChild(title);
+        if (cocktail.style) main.appendChild(meta);
+
+        if (cocktail.tags && cocktail.tags.length > 0) {
+          const tagRow = document.createElement("div");
+          tagRow.className = "tag-row";
+          cocktail.tags.forEach(t => {
+            const tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = t;
+            tagRow.appendChild(tag);
+          });
+          main.appendChild(tagRow);
+        }
+
+        const chevron = document.createElement("div");
+        chevron.className = "chevron";
+        chevron.textContent = "›";
+
+        item.appendChild(main);
+        item.appendChild(chevron);
+        cocktailListEl.appendChild(item);
+      });
+    }
+
+    function openRecipe(index) {
+      currentCocktailIndex = index;
+      const cocktail = cocktailData[index];
+
+      recipeTitleEl.textContent = cocktail.name;
+      recipeSubtitleEl.textContent =
+        cocktail.recipeNote ||
+        (cocktail.style ? cocktail.style : "Список шагов рецепта");
+
+      recipeListEl.innerHTML = "";
+      cocktail.steps.forEach((step, stepIndex) => {
+        const item = document.createElement("div");
+        item.className = "item";
+        item.onclick = () => openStep(stepIndex);
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = step.title;
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = step.subtitle || "";
+
+        main.appendChild(title);
+        if (step.subtitle) main.appendChild(meta);
+
+        const chevron = document.createElement("div");
+        chevron.className = "chevron";
+        chevron.textContent = "›";
+
+        item.appendChild(main);
+        item.appendChild(chevron);
+        recipeListEl.appendChild(item);
+      });
+
+      setActiveScreen(screenRecipe);
+    }
+
+    function openStep(stepIndex) {
+      currentStepIndex = stepIndex;
+      const cocktail = cocktailData[currentCocktailIndex];
+      const step = cocktail.steps[stepIndex];
+
+      stepTitleEl.textContent = step.title;
+      stepSubtitleEl.textContent = step.subtitle || cocktail.name;
+      stepBlockTitleEl.textContent = step.blockTitle || "Детализация";
+
+      stepBodyEl.textContent = step.body || "";
+
+      if (step.extra && step.extra.trim() !== "") {
+        stepExtraBlockEl.style.display = "block";
+        stepExtraEl.textContent = step.extra;
+      } else {
+        stepExtraBlockEl.style.display = "none";
+        stepExtraEl.textContent = "";
+      }
+
+      setActiveScreen(screenStep);
+    }
+
+    function goBackToCocktails() {
+      setActiveScreen(screenCocktails);
+      curre
+
+
+ntCocktailIndex = null;
+      currentStepIndex = null;
+    }
+
+    function goBackToRecipe() {
+      if (currentCocktailIndex === null) {
+        setActiveScreen(screenCocktails);
+        return;
+      }
+      setActiveScreen(screenRecipe);
+      currentStepIndex = null;
+    }
+
+    renderCocktailList();
+
+    // ==== РЕГИСТРАЦИЯ SERVICE WORKER ДЛЯ PWA ====
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => {
+          console.log("SW registration failed:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>-
+
+
+
