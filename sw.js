@@ -1,4 +1,4 @@
-const CACHE_NAME = "cocktail-notes-v1";
+const CACHE_NAME = "cocktail-notes-v2";
 
 const ASSETS = [
   "./",
